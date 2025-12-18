@@ -1,0 +1,58 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Realtime Stock Analytics</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+
+  <div class="container">
+    <h1>📈 Stock Analytics</h1>
+
+    <input
+      type="text"
+      id="symbolInput"
+      placeholder="Enter stock symbol (AAPL, RELIANCE.NS)"
+    />
+
+    <button id="fetchBtn">Analyze</button>
+
+    <div id="error" class="error"></div>
+
+    <div class="card">
+      <h2>Price</h2>
+      <p id="price">—</p>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>RSI</h3>
+        <p id="rsi">—</p>
+      </div>
+
+      <div class="card">
+        <h3>Trend</h3>
+        <p id="trend">—</p>
+      </div>
+
+      <div class="card">
+        <h3>MACD</h3>
+        <p id="macd">—</p>
+      </div>
+
+      <div class="card">
+        <h3>Support / Resistance</h3>
+        <p id="sr">—</p>
+      </div>
+    </div>
+
+    <footer>
+      Powered by FastAPI + yfinance
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

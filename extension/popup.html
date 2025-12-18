@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Realtime Stock Analytics</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📈 Stock Analytics</h1>
+      <p class="subtitle">Real-time Technical Analysis</p>
+    </div>
+
+    <div class="search-box">
+      <input
+        type="text"
+        id="symbolInput"
+        placeholder="Enter stock symbol (AAPL, MSFT, etc)"
+        autocomplete="off"
+      />
+      <button id="fetchBtn" class="btn-primary">Analyze</button>
+    </div>
+
+    <div id="loading" class="loading hidden">
+      <span class="spinner"></span> Fetching data...
+    </div>
+
+    <div id="error" class="error hidden"></div>
+
+    <div id="results" class="results hidden">
+      <div class="card price-card">
+        <h2>Price</h2>
+        <div class="price-display">
+          <span id="price" class="price-value">—</span>
+          <span id="price-change" class="price-change">—</span>
+        </div>
+        <div class="price-details">
+          <div><span>High:</span> <span id="high">—</span></div>
+          <div><span>Low:</span> <span id="low">—</span></div>
+          <div><span>Volume:</span> <span id="volume">—</span></div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>RSI (14)</h3>
+          <p id="rsi" class="indicator-value">—</p>
+          <small id="rsi-status" class="status-text">—</small>
+        </div>
+
+        <div class="card">
+          <h3>Trend</h3>
+          <p id="trend" class="indicator-value">—</p>
+          <small id="trend-emoji">—</small>
+        </div>
+
+        <div class="card">
+          <h3>SMA (20)</h3>
+          <p id="sma" class="indicator-value">—</p>
+        </div>
+
+        <div class="card">
+          <h3>EMA (20)</h3>
+          <p id="ema" class="indicator-value">—</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>MACD</h3>
+        <div class="macd-display">
+          <div><span>Line:</span> <span id="macd-line">—</span></div>
+          <div><span>Signal:</span> <span id="macd-signal">—</span></div>
+          <div><span>Histogram:</span> <span id="macd-histogram">—</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Bollinger Bands</h3>
+        <div class="bb-display">
+          <div><span>Upper:</span> <span id="bb-upper">—</span></div>
+          <div><span>Middle:</span> <span id="bb-middle">—</span></div>
+          <div><span>Lower:</span> <span id="bb-lower">—</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Support / Resistance</h3>
+        <div class="sr-display">
+          <div class="sr-item">
+            <span>Support:</span>
+            <span id="sr-support" class="sr-value">—</span>
+          </div>
+          <div class="sr-item">
+            <span>Resistance:</span>
+            <span id="sr-resistance" class="sr-value">—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="timestamp">
+        Last updated: <span id="last-updated">—</span>
+      </div>
+    </div>
+
+    <footer>
+      <a href="#" id="settings-link">⚙️ Settings</a> | 
+      <a href="https://github.com/yourusername/stock-analytics" target="_blank">GitHub</a>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
