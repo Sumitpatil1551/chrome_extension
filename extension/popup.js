@@ -1,21 +1,45 @@
-const API_BASE = "http://localhost:8000";
+const API_BASE = "https://chrome-extension-0ql8.onrender.com";
 
-// DOM Elements
+// DOM Elements (guarded)
 const symbolInput = document.getElementById("symbolInput");
 const fetchBtn = document.getElementById("fetchBtn");
-const loading = document.getElementById("loading");
-const error = document.getElementById("error");
-const results = document.getElementById("results");
+const loadingEl = document.getElementById("loading");
+const errorEl = document.getElementById("error");
+const resultsEl = document.getElementById("results");
 
-// Event Listeners
-fetchBtn.addEventListener("click", analyzeStock);
-symbolInput.addEventListener("keypress", (e) => {
+if (!symbolInput || !fetchBtn) {
+  console.error('popup: missing required DOM elements');
+}
+
+fetchBtn && fetchBtn.addEventListener("click", analyzeStock);
+symbolInput && symbolInput.addEventListener("keypress", (e) => {
   if (e.key === "Enter") analyzeStock();
 });
 
+function showLoading(show) {
+  loadingEl && loadingEl.classList.toggle("hidden", !show);
+}
+
+function showError(message) {
+  if (!errorEl) return;
+  errorEl.textContent = message;
+  errorEl.classList.remove("hidden");
+}
+
+function hideError() {
+  errorEl && errorEl.classList.add("hidden");
+}
+
+function showResults() {
+  resultsEl && resultsEl.classList.remove("hidden");
+}
+
+function hideResults() {
+  resultsEl && resultsEl.classList.add("hidden");
+}
+
 async function analyzeStock() {
-  const symbol = symbolInput.value.trim().toUpperCase();
-  
+  const symbol = (symbolInput && symbolInput.value || '').trim().toUpperCase();
   if (!symbol) {
     showError("Please enter a stock symbol");
     return;
@@ -26,104 +50,92 @@ async function analyzeStock() {
   hideResults();
 
   try {
-    const response = await fetch(`${API_BASE}/analytics/${symbol}`);
-    
-    if (!response.ok) {
-      throw new Error(`Failed to fetch data for ${symbol}. Server returned ${response.status}`);
+    const resp = await fetch(`${API_BASE}/analytics/${encodeURIComponent(symbol)}`);
+    if (!resp.ok) {
+      const text = await resp.text().catch(() => '');
+      throw new Error(`Server returned ${resp.status}${text ? ': '+text : ''}`);
     }
 
-    const data = await response.json();
-    displayResults(data);
+    const data = await resp.json().catch(() => null);
+    if (!data) throw new Error('Invalid JSON from server');
+
+    displayResultsSafe(data);
     showResults();
+    // persist last symbol
+    try { chrome && chrome.storage && chrome.storage.local && chrome.storage.local.set({ lastSymbol: symbol }); } catch(e){}
   } catch (err) {
-    showError(err.message);
+    showError(err && err.message ? err.message : String(err));
   } finally {
     showLoading(false);
   }
 }
 
-function displayResults(data) {
-  // Price
-  const price = data.price.price;
-  const high = data.price.high;
-  const low = data.price.low;
-  const volume = data.price.volume;
-  
-  document.getElementById("price").textContent = `$${price.toFixed(2)}`;
-  document.getElementById("high").textContent = `$${high.toFixed(2)}`;
-  document.getElementById("low").textContent = `$${low.toFixed(2)}`;
-  document.getElementById("volume").textContent = `${(volume / 1000000).toFixed(1)}M`;
+function safeNumber(v, decimals=2) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n.toFixed(decimals) : '—';
+}
+
+function displayResultsSafe(data) {
+  // Price block
+  const priceObj = data && data.price ? data.price : {};
+  const price = priceObj.price;
+  const high = priceObj.high;
+  const low = priceObj.low;
+  const volume = priceObj.volume;
+
+  const setText = (id, txt) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  };
+
+  setText('price', Number.isFinite(Number(price)) ? `$${Number(price).toFixed(2)}` : '—');
+  setText('high', Number.isFinite(Number(high)) ? `$${Number(high).toFixed(2)}` : '—');
+  setText('low', Number.isFinite(Number(low)) ? `$${Number(low).toFixed(2)}` : '—');
+  setText('volume', Number.isFinite(Number(volume)) ? `${(Number(volume)/1_000_000).toFixed(1)}M` : '—');
 
   // Indicators
-  const indicators = data.indicators;
-  
-  const rsi = indicators.rsi;
-  document.getElementById("rsi").textContent = rsi.toFixed(2);
-  document.getElementById("rsi-status").textContent = 
-    rsi > 70 ? "⚠️ Overbought" : rsi < 30 ? "🟢 Oversold" : "⚪ Neutral";
+  const indicators = data && data.indicators ? data.indicators : {};
+  const rsi = Number(indicators.rsi);
+  setText('rsi', Number.isFinite(rsi) ? rsi.toFixed(2) : '—');
+  const rsiStatus = Number.isFinite(rsi) ? (rsi > 70 ? '⚠️ Overbought' : (rsi < 30 ? '🟢 Oversold' : '⚪ Neutral')) : '—';
+  setText('rsi-status', rsiStatus);
 
-  const trend = indicators.trend;
-  const trendEmoji = trend.includes("BULLISH") ? "📈" : "📉";
-  document.getElementById("trend").textContent = trend.replace(/_/g, " ");
-  document.getElementById("trend-emoji").textContent = trendEmoji;
+  const trend = indicators.trend || '';
+  const trendEmoji = trend.includes('BULLISH') ? '📈' : (trend.includes('BEARISH') ? '📉' : '');
+  setText('trend', trend ? trend.replace(/_/g, ' ') : '—');
+  setText('trend-emoji', trendEmoji);
 
-  // Moving Averages
-  document.getElementById("sma").textContent = `$${indicators.sma_20.toFixed(2)}`;
-  document.getElementById("ema").textContent = `$${indicators.ema_20.toFixed(2)}`;
+  setText('sma', indicators.sma_20 ? `$${Number(indicators.sma_20).toFixed(2)}` : '—');
+  setText('ema', indicators.ema_20 ? `$${Number(indicators.ema_20).toFixed(2)}` : '—');
 
-  // MACD
-  const macd = indicators.macd;
-  document.getElementById("macd-line").textContent = macd.macd.toFixed(4);
-  document.getElementById("macd-signal").textContent = macd.signal.toFixed(4);
-  document.getElementById("macd-histogram").textContent = macd.histogram.toFixed(4);
+  const macd = indicators.macd || {};
+  setText('macd-line', Number.isFinite(Number(macd.macd)) ? Number(macd.macd).toFixed(4) : '—');
+  setText('macd-signal', Number.isFinite(Number(macd.signal)) ? Number(macd.signal).toFixed(4) : '—');
+  setText('macd-histogram', Number.isFinite(Number(macd.histogram)) ? Number(macd.histogram).toFixed(4) : '—');
 
-  // Bollinger Bands
-  const bb = indicators.bollinger;
-  document.getElementById("bb-upper").textContent = `$${bb.upper.toFixed(2)}`;
-  document.getElementById("bb-middle").textContent = `$${bb.middle.toFixed(2)}`;
-  document.getElementById("bb-lower").textContent = `$${bb.lower.toFixed(2)}`;
+  const bb = indicators.bollinger || {};
+  setText('bb-upper', bb.upper ? `$${Number(bb.upper).toFixed(2)}` : '—');
+  setText('bb-middle', bb.middle ? `$${Number(bb.middle).toFixed(2)}` : '—');
+  setText('bb-lower', bb.lower ? `$${Number(bb.lower).toFixed(2)}` : '—');
 
-  // Support & Resistance
-  const sr = indicators.support_resistance;
-  document.getElementById("sr-support").textContent = `$${sr.support.toFixed(2)}`;
-  document.getElementById("sr-resistance").textContent = `$${sr.resistance.toFixed(2)}`;
+  const sr = indicators.support_resistance || {};
+  setText('sr-support', sr.support ? `$${Number(sr.support).toFixed(2)}` : '—');
+  setText('sr-resistance', sr.resistance ? `$${Number(sr.resistance).toFixed(2)}` : '—');
 
-  // Timestamp
-  document.getElementById("last-updated").textContent = new Date().toLocaleTimeString();
+  setText('last-updated', new Date().toLocaleTimeString());
 }
 
-function showLoading(show) {
-  document.getElementById("loading").classList.toggle("hidden", !show);
-}
-
-function showError(message) {
-  error.textContent = message;
-  error.classList.remove("hidden");
-}
-
-function hideError() {
-  error.classList.add("hidden");
-}
-
-function showResults() {
-  results.classList.remove("hidden");
-}
-
-function hideResults() {
-  results.classList.add("hidden");
-}
-
-// Auto-load last searched symbol on popup open
-window.addEventListener("load", () => {
-  chrome.storage.local.get("lastSymbol", (result) => {
-    if (result.lastSymbol) {
-      symbolInput.value = result.lastSymbol;
-    }
-    symbolInput.focus();
-  });
-});
-
-// Save symbol when searching
-fetchBtn.addEventListener("click", () => {
-  chrome.storage.local.set({ lastSymbol: symbolInput.value.toUpperCase() });
+// Auto-load last searched symbol on popup open (safe)
+window.addEventListener('load', () => {
+  try {
+    chrome && chrome.storage && chrome.storage.local && chrome.storage.local.get('lastSymbol', (result) => {
+      if (result && result.lastSymbol && symbolInput) {
+        symbolInput.value = result.lastSymbol;
+      }
+      symbolInput && symbolInput.focus();
+    });
+  } catch (e) {
+    // not critical in non-extension environment
+    symbolInput && symbolInput.focus();
+  }
 });

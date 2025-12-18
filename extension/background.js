@@ -1,8 +1,7 @@
 // Background Service Worker for Chrome Extension v3
 // Handles API communication and caching
 
-const API_BASE = chrome.runtime.getURL('') ? 'http://localhost:8000' : 'https://api.stockanalytics.io';
-
+const API_BASE = "https://chrome-extension-0ql8.onrender.com"; // Updated API base URL
 // Initialize
 chrome.runtime.onInstalled.addListener(() => {
   console.log('[Stock Analytics] Extension installed');
