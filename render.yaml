@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: stock-analytics-api
+    runtime: python
+    runtimeVersion: 3.10
+    buildCommand: "cd backend && pip install -r requirements.txt"
+    startCommand: "cd backend && gunicorn main:app --worker-class uvicorn.workers.UvicornWorker"
